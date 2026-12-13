@@ -2,7 +2,8 @@
 
 [Run Locally](#run-locally) · [Importing Data](#importing-data) · [Exporting](#exporting) ·
 [Configuration](#configuration) · [Development](#development) ·
-[Authentication Setup](#authentication-setup) · [Coolify Deployment](#coolify-deployment)
+[Authentication Setup](#authentication-setup) · [Coolify Deployment](#coolify-deployment) ·
+[AGENTS.md][agents]
 
 A private website for browsing every tweet from your Twitter/X archives. It merges official
 archive downloads (every layout since 2019) and old spreadsheet exports into one searchable
@@ -129,37 +130,29 @@ that moment, sign-in stays unavailable until the app is restarted.
 
 ## Development
 
-```bash
-pnpm dev                 # development server
-pnpm check               # type check
-pnpm lint                # Prettier and ESLint
-pnpm test                # unit tests
-pnpm build               # production build into build/
-pnpm drizzle-kit generate # create a migration after changing src/lib/server/db/schema.ts
-pnpm drizzle-kit migrate  # apply migrations without starting the app
-pnpm auth:schema         # regenerate the Better Auth schema after changing auth config
-```
+| Command                     | Purpose                                                             |
+| --------------------------- | ------------------------------------------------------------------- |
+| `pnpm dev`                  | Start the development server                                        |
+| `pnpm check`                | Run Svelte and TypeScript checks                                    |
+| `pnpm lint`                 | Run Prettier and ESLint                                             |
+| `pnpm test`                 | Run unit tests                                                      |
+| `pnpm build`                | Build the production server into `build/`                           |
+| `pnpm drizzle-kit generate` | Create a migration after changing `src/lib/server/db/schema.ts`     |
+| `pnpm drizzle-kit migrate`  | Apply migrations without starting the app                           |
+| `pnpm auth:schema`          | Regenerate the Better Auth schema after changing auth configuration |
 
-On a fresh clone, run `pnpm build` once before `pnpm check` so Paraglide generates its runtime.
-
-Code layout:
-
-- `src/lib/server/ingest/` reads Twitter archives, spreadsheets and bundles, merges tweets, and
-  writes bundles. Except for `apply.ts`, these modules run under plain Node, which the legacy CLI
-  in `scripts/legacy-bundle.ts` relies on.
-- `src/lib/server/imports.ts` handles chunked uploads and background imports;
-  `src/lib/server/export.ts` streams the exports.
-- `src/routes/(app)/` contains the signed-in pages, `src/routes/api/` the upload and export
-  endpoints, and `src/routes/media/` serves media files.
-
-Never commit archive data: `data/` and `*.bundle.zip` are ignored.
+- On a fresh clone, run `pnpm build` once before `pnpm check` so Paraglide generates its runtime.
+- Never commit archive data: `data/` and `*.bundle.zip` are ignored.
+- See [AGENTS.md][agents] for architecture constraints and coding conventions.
 
 ## Authentication Setup
 
 Every page except `/login` requires a session. The login screen starts an OIDC Authorization
 Code flow with PKCE against Pocket ID through Better Auth's generic OAuth plugin; the resulting
-server-side session lasts seven days and is never extended. Signing out also ends the Pocket ID
-session. This is a single-user app, so restrict access in the Pocket ID client.
+server-side session lasts seven days and is never extended.
+
+Signing out also ends the Pocket ID session. This is a single-user app, so restrict access in the
+Pocket ID client.
 
 - Public Client: Off
 - Callback URL: `/api/auth/callback/pocket-id`
@@ -179,7 +172,7 @@ Environment variables:
 
 - Required, also **Available during build** (the build validates them):
   - `DATABASE_URL`: PostgreSQL connection string
-  - `ORIGIN`: `https://tweets.kaufmann.dev`
+  - `ORIGIN`: `https://<your-domain>`
   - `BETTER_AUTH_SECRET`: high-entropy session secret
   - `OIDC_DISCOVERY_URL`: Pocket ID discovery document URL
   - `OIDC_CLIENT_ID`: Pocket ID client ID
@@ -187,3 +180,5 @@ Environment variables:
 - Required at runtime:
   - `DATA_DIR`: `/data`, the persistent volume (code default `./data` is not persistent)
   - `BODY_SIZE_LIMIT`: `16M`, larger than the 8 MiB upload chunks (default 512K)
+
+[agents]: AGENTS.md
